@@ -1110,12 +1110,14 @@ sap.ui.define(
       },
 
       onPressConfirmActivityDialog: function () {
-        // Append Time
-        var postedDateTime = this.getCurrentDateInPlantTimeZone() + ' ' + '00' + ':' + '00' + ':' + '00';
-        // convert time to UTC
-        postedDateTime = new Date(moment.tz(postedDateTime, this.plantTimeZoneId).format());
-        var oDateFormatFrom = DateFormat.getDateInstance({ pattern: 'yyyy-MM-dd HH:mm:ss', UTC: true });
-        this.getView().getModel('actPostModel').setProperty('/dateTime', oDateFormatFrom.format(postedDateTime));
+        if(!this.actPostData.dateTime){
+          // Append Time
+          var postedDateTime = this.getCurrentDateInPlantTimeZone() + ' ' + '00' + ':' + '00' + ':' + '00';
+          // convert time to UTC
+          postedDateTime = new Date(moment.tz(postedDateTime, this.plantTimeZoneId).format());
+          var oDateFormatFrom = DateFormat.getDateInstance({ pattern: 'yyyy-MM-dd HH:mm:ss', UTC: true });
+          this.getView().getModel('actPostModel').setProperty('/dateTime', oDateFormatFrom.format(postedDateTime));
+        }
         //var oPostedDate =   oView.getModel('actPostModel').setProperty('/postedBy', this.loggedInUser);
         this.dataToBeConfirmed = {
           shopOrder: this.activityConfirmationPluginList.shopOrder,
@@ -1157,10 +1159,10 @@ sap.ui.define(
             }
             // if (this.activityConfirmationPluginList.activitySummary[i].actualQuantity.value) {
             //    this.activityConfirmationPluginList.activitySummary[i].postedBy = this.loggedInUser;
-            //    this.activityConfirmationPluginList.activitySummary[i].postingDate = this.actPostData.postingDate;
+              //  this.activityConfirmationPluginList.activitySummary[i].postingDate = this.actPostData.dateTime;
             //    if (this.customFieldJson && this.customFieldJson.length > 0) {
             //      this.activityConfirmationPluginList.activitySummary[i].customFieldData = JSON.stringify(this.customFieldJson);
-            //    }
+              //  }
           }
 
           //  }
@@ -2307,7 +2309,7 @@ sap.ui.define(
           oYieldQtyInput = oEvent.getSource(),
           fYieldQty = parseFloat(oYieldQtyInput.getValue()) || 0,
           oScrapInput = oView.byId('scrapQuantity'),
-          fScrapQty = oPostModel.getProperty('/scrapQuantity/value') || 0;
+          fScrapQty = parseFloat(oPostModel.getProperty('/scrapQuantity/value')) || 0;
 
         //Clear error states from yield and scrap qty inputs
         ErrorHandler.clearErrorState(oYieldQtyInput);
@@ -2329,11 +2331,11 @@ sap.ui.define(
         // Calculate the activity times
         var oActivityConfTable = oView.byId('activity'),
           aActivityItems = oActivityConfTable.getItems(),
-          fTotalSfcQty = this.getPodSelectionModel().selectedOrderData.sfcPlannedQtyInProductionUom,
+          fTotalSfcQty = parseFloat(this.getPodSelectionModel().selectedOrderData.sfcPlannedQtyInProductionUom),
           oActivityData = oActivityConfTable.getModel().getData();
         for (var i = 0; i < aActivityItems.length; i++) {
           var oActivity = aActivityItems[i];
-          var fTargetValue = oActivityData.activitySummary[i].targetQuantity.value;
+          var fTargetValue = parseFloat(oActivityData.activitySummary[i].targetQuantity.value);
           var oReportInput = oActivity.getCells()[1];
 
           //If the target value is not available, no reported value
@@ -2360,6 +2362,13 @@ sap.ui.define(
         } else {
           ErrorHandler.clearErrorState(oEvent.getSource());
           this._enableConfirmButton();
+
+          var postedDateTime = inputPostingDate + ' ' + '00' + ':' + '00' + ':' + '00';
+          // convert time to UTC
+          postedDateTime = new Date(moment.tz(postedDateTime, this.plantTimeZoneId).format());
+          var oDateFormatFrom = DateFormat.getDateInstance({ pattern: 'yyyy-MM-dd HH:mm:ss', UTC: true });
+          this.getView().getModel('actPostModel').setProperty('/dateTime', oDateFormatFrom.format(postedDateTime));
+          this.actPostData.dateTime = oDateFormatFrom.format(postedDateTime);
         }
       },
 
@@ -2399,11 +2408,11 @@ sap.ui.define(
         // Calculate the activity times
         var oActivityConfTable = oView.byId('activity'),
           aActivityItems = oActivityConfTable.getItems(),
-          fTotalSfcQty = this.getPodSelectionModel().selectedOrderData.sfcPlannedQtyInProductionUom,
+          fTotalSfcQty = parseFloat(this.getPodSelectionModel().selectedOrderData.sfcPlannedQtyInProductionUom),
           oActivityData = oActivityConfTable.getModel().getData();
         for (var i = 0; i < aActivityItems.length; i++) {
           var oActivity = aActivityItems[i];
-          var fTargetValue = oActivityData.activitySummary[i].targetQuantity.value;
+          var fTargetValue = parseFloat(oActivityData.activitySummary[i].targetQuantity.value);
           var oReportInput = oActivity.getCells()[1];
 
           //If the target value is not available, no reported value
