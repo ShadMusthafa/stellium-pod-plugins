@@ -327,7 +327,25 @@ sap.ui.define(
       },
 
       onStepInputChange: function (oEvent) {
+        let oStepInput = oEvent.getSource();
+        let oViewModel = this.getView().getModel('viewModel');
+        let fMinStepValue = parseFloat(oViewModel.getProperty('/scaleFactor/min'));
+        let fCurrentValue = parseFloat(oEvent.getParameter('value'));
+
+        console.log(`Comparing min value ${fMinStepValue} against current value ${fCurrentValue}`);
+
+        //Check if the selected value is less than the minimum calculated qty
+        if (fMinStepValue > fCurrentValue) {
+          oStepInput.setValueState('Error');
+          oStepInput.setValueStateText(`Enter a number with a minimum value of ${fMinStepValue}`);
+          this.getView().getModel('viewModel').setProperty('/isCheckEnabled', false);
+          return;
+        }
+
+        //Clear the error and enable the button to calculate new value
+        oStepInput.setValueState('None');
         this.getView().getModel('viewModel').setProperty('/isCheckEnabled', true);
+
         // var oGiModel = this.getView().getModel('giData'),
         //   aLineItems = oGiModel.getProperty('/lineItems'),
         //   newValue = oEvent.getSource().getValue(),

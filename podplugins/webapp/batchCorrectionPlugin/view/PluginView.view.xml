@@ -32,11 +32,16 @@
                 <HBox width="20rem">
                     <StepInput 
                         id="idStepInput"
-                        value="{viewModel>/scaleFactor/value}"
-                        min="{viewModel>/scaleFactor/min}"
-                        max="{viewModel>/scaleFactor/max}"
-                        step="{viewModel>/scaleFactor/stepSize}"
+                        value="{
+                            path: 'viewModel>/scaleFactor/value',
+                            type: 'sap.ui.model.type.Float',
+                            formatOptions: {
+                                minFractionDigits:2,
+                                maxFractionDigits: 2
+                            }
+                        }"
                         displayValuePrecision="{viewModel>/scaleFactor/precision}"
+                        step="{viewModel>/scaleFactor/stepSize}"
                         change="onStepInputChange" 
                         width="10rem"
                         class="sapUiTinyMarginEnd" />
