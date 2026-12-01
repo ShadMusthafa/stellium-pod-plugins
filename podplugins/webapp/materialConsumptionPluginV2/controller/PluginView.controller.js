@@ -1982,6 +1982,15 @@ sap.ui.define(
           return;
         }
 
+        // If the current phase has been completed, then check if at least one consumption has been cancelled
+        if(this.selectedDataInList.status === 'COMPLETED' && !this._hasParkedItems()){
+          let bHasConsumptionCancellation = await this.hasConsumptionCancellation(oBindingObject);
+          if(!bHasConsumptionCancellation){
+            MessageBox.error(this.getI18nText('componentDoesNotHaveAnyCancellationErrMsg'));
+            return;
+          }
+        }
+
         if (!await this._validateResourceStatus(this.selectedDataInList.resource.resource)) {
           MessageBox.error(this.getI18nText('resourceStatusInvalid'));
           return;
@@ -3582,6 +3591,12 @@ sap.ui.define(
           return;
         }
 
+        // If the current phase has been completed and not in batch correction, throw error
+        if(this.selectedDataInList.status === 'COMPLETED' && !this._hasParkedItems()){
+          MessageBox.error(this.getI18nText('cannotAddComponentOnPhaseCompletedStatus'));
+          return;
+        }
+
         if (!await this._validateResourceStatus(this.selectedDataInList.resource.resource)) {
           MessageBox.error(this.getI18nText('resourceStatusInvalid'));
           return;
@@ -3930,6 +3945,15 @@ sap.ui.define(
           MessageBox.error('Material does not have tolerance. Weighing is not possible');
           this.getView().byId(this.getCurrentDialogId()).close();
           return;
+        }
+
+        // If the current phase has been completed, then check if at least one consumption has been cancelled
+        if(this.selectedDataInList.status === 'COMPLETED' && !this._hasParkedItems()){
+          let bHasConsumptionCancellation = await this.hasConsumptionCancellation(oComponentInfo);
+          if(!bHasConsumptionCancellation){
+            MessageBox.error(this.getI18nText('componentDoesNotHaveAnyCancellationErrMsg'));
+            return;
+          }
         }
 
         this._getMaterialDetails(oHuItem.material);
@@ -5023,6 +5047,7 @@ sap.ui.define(
       onCloseAlternateComponentsDialog: function() {
         this.getView().byId('alternateComponentsDialog').close();
       },
+
       // C5278086 Adding changes for W&D Start
       showWeighingPopup: async function(oEvent) {
         this.isWeighingDialogOpen = true;
@@ -5036,6 +5061,12 @@ sap.ui.define(
         
         if (!this._validatePhaseStatus()) {
           MessageBox.error(this.getI18nText('phaseNotInActiveStatusErrMsg', [this.selectedDataInList.truncatedPhaseId]));
+          return;
+        }
+
+        // If the current phase has been completed, then check if at least one consumption has been cancelled
+        if(this.selectedDataInList.status === 'COMPLETED' && !this._hasParkedItems()){
+          MessageBox.error(this.getI18nText('cannotWeighIfPhaseCompletedErrMsg'));
           return;
         }
 
@@ -5878,8 +5909,10 @@ sap.ui.define(
        * @returns Boolean
        */
       _validatePhaseStatus: function() {
-        if (this._hasParkedItems() && this.selectedDataInList.status === 'COMPLETED') return true;
-        if (this.selectedDataInList.status === 'ACTIVE') return true;
+        // if (this._hasParkedItems() && this.selectedDataInList.status === 'COMPLETED') return true;
+        // if (this.selectedDataInList.status === 'ACTIVE') return true;
+        const currentPhaseStatus = this.selectedDataInList.status;
+        if(currentPhaseStatus === 'ACTIVE' || currentPhaseStatus === 'COMPLETED') return true;
         return false;
       },
       
@@ -6108,6 +6141,22 @@ sap.ui.define(
         return this._getWorkCenterData().then((aWorkCenters) => {
           var oWorkCenterType = aWorkCenters[0].customValues.find((oValue) => oValue.attribute === 'WORKCENTER_ TYPE');
           return oWorkCenterType && oWorkCenterType.value === 'FORMULATION';
+        });
+      },
+
+      hasConsumptionCancellation: function(oRowData){
+        let sUrl = this.getAssemblyDataSourceUri() + 'order/goodsIssue/details';
+        let oSelectedPhaseData = this.selectedDataInList;
+        let oParameters = this.getParameters(oSelectedPhaseData, oRowData);
+        oParameters.page = oParameters.page ?? 1;
+        oParameters.size = oParameters.size ?? 40;
+        
+        return new Promise((resolve,reject)=>{
+          this.ajaxGetRequest(sUrl, oParameters, (oResponseData)=>{
+            let aPostings = oResponseData.content;
+            let oCancelledItem = aPostings.find(oPosting => oPosting.status.match(/cancel/ig))
+            resolve(!!oCancelledItem);
+          }, reject);
         });
       }
     });
