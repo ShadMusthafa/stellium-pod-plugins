@@ -314,9 +314,9 @@ sap.ui.define(
         var oAssocConfirmation = this.getAssocConfirmation(oConfirmation.confirmationGroup, oConfirmation.confirmationCounter, oConfirmation.createdOn, oConfirmation);
 
         //Create the cancellation dialog data
-        var aCancellationData = [{...oConfirmation, message:''}];
+        var aCancellationData = [{ ...oConfirmation, message: '' }];
         if (oAssocConfirmation) {
-          aCancellationData.push({...oAssocConfirmation, message:''});
+          aCancellationData.push({ ...oAssocConfirmation, message: '' });
         }
         oCancellationModel.setData(aCancellationData);
 
@@ -371,12 +371,12 @@ sap.ui.define(
 
         var oItem = aConfItems.find((item) => {
           //Ignore already cancelled items
-          if(item.status.match(/cancel/i)){
+          if (item.status.match(/cancel/i)) {
             return false;
           }
 
           //Ignore confirmation matching current type
-          if(item.type === oConfirmation.type){
+          if (item.type === oConfirmation.type) {
             return false;
           }
 
@@ -395,7 +395,7 @@ sap.ui.define(
           // } else if (!bForward && +item.confirmationCounter === +sConfCtr - 1) {
           //   bFlag = true;
           // }
-          
+
           if (!bFlag) {
             return false;
           }
@@ -449,9 +449,28 @@ sap.ui.define(
       onConfirmCancellationBtnPress: function () {
         var oCancelTable = this.getView().byId('idCancellationTable'),
           aSelectedCtx = oCancelTable.getSelectedContexts();
-        if(aSelectedCtx.length < 1){
+
+        //Check if atleast one item is selected for cancellation
+        if (aSelectedCtx.length < 1) {
           return new MessageToast.show('Please select atleast one entry for cancellation');
         }
+
+        //Check if selected items is already cancelled
+        var oCancelledItem = aSelectedCtx.find((oCtx) => {
+          var oData = oCtx.getObject();
+          if (oData.status.match(/cancel/i)) {
+            return true;
+          }
+
+          if (oData.cancellationStatus === 'SUCCESS') {
+            return true;
+          }
+        });
+
+        if (oCancelledItem) {
+          return new MessageBox.error('One or more selected items have already been cancelled');
+        }
+
         this.onSubmitDialogPress(null, 'ActQtyCombined');
       },
 
@@ -522,18 +541,18 @@ sap.ui.define(
       //   };
       // },
 
-      createActQtyCancellationPayloads: function(sCancelationText){
+      createActQtyCancellationPayloads: function (sCancelationText) {
         var oView = this.getView(),
-          oCancellationTable = oView.byId("idCancellationTable"),
+          oCancellationTable = oView.byId('idCancellationTable'),
           aSelectedCancelCtx = oCancellationTable.getSelectedContexts(),
           oCancellationModel = oView.getModel('cancellationItems'),
           aCancellationData = oCancellationModel.getData(),
           oCancelActConfPayload = {},
           oCancelQtyConfPayload = {};
 
-        for(var i=0;i<aSelectedCancelCtx.length;i++){
+        for (var i = 0; i < aSelectedCancelCtx.length; i++) {
           var oCancelItem = aSelectedCancelCtx[i].getObject();
-          var oItem = aCancellationData.find(oItem => oItem.confirmationGroup === oCancelItem.confirmationGroup && oItem.confirmationCounter === oCancelItem.confirmationCounter);
+          var oItem = aCancellationData.find((oItem) => oItem.confirmationGroup === oCancelItem.confirmationGroup && oItem.confirmationCounter === oCancelItem.confirmationCounter);
 
           if (oItem.isActivityConfirmation) {
             oCancelActConfPayload = {
@@ -556,7 +575,6 @@ sap.ui.define(
           activityCancellation: oCancelActConfPayload,
           quantityCancellation: oCancelQtyConfPayload
         };
-        
       },
 
       onSubmitDialogPress: function (oCancellationItem, sCancelType, sModelName) {
@@ -590,7 +608,7 @@ sap.ui.define(
               press: function () {
                 let sCancelationText = this.getView().getModel('cancelReason').getProperty('/value');
                 //Add custom cancellation tag to the cancellation message
-                sCancelationText = `Cancellation done by the custom App ${Date.now() } ${sCancelationText}`;
+                sCancelationText = `Cancellation done by the custom App ${Date.now()} ${sCancelationText}`;
                 switch (sCancelType) {
                   case 'ActQtyCombined':
                     this.cancelActQtyConfItems(sCancelationText);
@@ -615,6 +633,7 @@ sap.ui.define(
           });
         }
 
+        this.getView().getModel('cancelReason').setProperty('/value', '');
         this.oSubmitDialog.open();
       },
 
@@ -671,49 +690,72 @@ sap.ui.define(
       //   //   if(oDialog) oDialog.close();
       //   // }.bind(this));
       // },
-      cancelActQtyConfItems: async function(sCancelationText) {
+      cancelActQtyConfItems: async function (sCancelationText) {
         var oPayloads = this.createActQtyCancellationPayloads(sCancelationText),
-            oCancellationModel = this.getView().getModel('cancellationItems'),
-            aCancelItems = oCancellationModel.getData(),
-            aPromises = [];
+          oCancellationModel = this.getView().getModel('cancellationItems'),
+          aCancelItems = oCancellationModel.getData(),
+          aPromises = [];
 
         try {
-            this._getBusyDialog().open();
+          this._getBusyDialog().open();
 
-            if (Object.keys(oPayloads.activityCancellation).length > 0) {
-                var oActCancelPromise = this.cancelActivityConfirmationItem(oPayloads.activityCancellation).catch(oError => {
-                    var oItem = aCancelItems.find(oItem => oItem.transactionId === oPayloads.activityCancellation.transactionId);
-                    if (oItem) oItem.message = oError.error.message;
-                    throw oError;
-                });
-                aPromises.push(oActCancelPromise);
-            }
+          if (Object.keys(oPayloads.activityCancellation).length > 0) {
+            var oActCancelPromise = this.cancelActivityConfirmationItem(oPayloads.activityCancellation)
+              .then(() => {
+                var oItem = aCancelItems.find((oItem) => oItem.transactionId === oPayloads.activityCancellation.txnId);
+                if (oItem) {
+                  oItem.cancellationStatus = 'SUCCESS';
+                  oCancellationModel.refresh(true);
+                }
+              })
+              .catch((oError) => {
+                var oItem = aCancelItems.find((oItem) => oItem.transactionId === oPayloads.activityCancellation.txnId);
+                if (oItem) {
+                  oItem.message = oError.message;
+                  oItem.cancellationStatus = 'ERROR';
+                  oCancellationModel.refresh(true);
+                }
+                throw oError;
+              });
+            aPromises.push(oActCancelPromise);
+          }
 
-            if (Object.keys(oPayloads.quantityCancellation).length > 0) {
-                var oQtyCancelPromise = this.cancelQuantityConfirmationItem(oPayloads.quantityCancellation).catch(oError => {
-                    var oItem = aCancelItems.find(oItem => oItem.transactionId === oPayloads.quantityCancellation.transactionId);
-                    if (oItem) oItem.message = oError.error.message;
-                    throw oError;
-                });
-                aPromises.push(oQtyCancelPromise);
-            }
+          if (Object.keys(oPayloads.quantityCancellation).length > 0) {
+            var oQtyCancelPromise = this.cancelQuantityConfirmationItem(oPayloads.quantityCancellation)
+              .then(() => {
+                var oItem = aCancelItems.find((oItem) => oItem.transactionId === oPayloads.activityCancellation.txnId);
+                if (oItem) {
+                  oItem.cancellationStatus = 'SUCCESS';
+                  oCancellationModel.refresh(true);
+                }
+              })
+              .catch((oError) => {
+                var oItem = aCancelItems.find((oItem) => oItem.transactionId === oPayloads.quantityCancellation.transactionId);
+                if (oItem) {
+                  oItem.message = oError.error.message;
+                  oItem.cancellationStatus = 'ERROR';
+                  oCancellationModel.refresh(true);
+                }
+                throw oError;
+              });
+            aPromises.push(oQtyCancelPromise);
+          }
 
-            // Wait for all asynchronous requests to finish (or reject if any fail)
-            await Promise.all(aPromises);
+          // Wait for all asynchronous requests to finish (or reject if any fail)
+          await Promise.all(aPromises);
 
-            // Success flow
-            this.getActQtyConfirmationData();
-            var oDialog = this.byId('idConfirmCancellationDialog');
-            if (oDialog) oDialog.close();
-
+          // Success flow
+          this.getActQtyConfirmationData();
+          var oDialog = this.byId('idConfirmCancellationDialog');
+          if (oDialog) oDialog.close();
         } catch (oError) {
-            // Any error thrown from the promises will be properly caught here
-            console.error("Cancellation failed:", oError);
-            oCancellationModel.refresh(true);
+          // Any error thrown from the promises will be properly caught here
+          console.error('Cancellation failed:', oError);
+          oCancellationModel.refresh(true);
         } finally {
-            // Ensures cleanup happens only after everything is done
-            this._getBusyDialog().close();
-            this.getView().setBusy(false);
+          // Ensures cleanup happens only after everything is done
+          this._getBusyDialog().close();
+          this.getView().setBusy(false);
         }
       },
 
@@ -1492,6 +1534,17 @@ sap.ui.define(
           title: 'Posting Cancellation'
         });
         return this._oBusyDialog;
+      },
+
+      numberCustomComparator: function (a, b) {
+        if (a == null) return -1;
+        if (b == null) return 1;
+
+        // "numeric: true" enables natural string sorting (1, 2, 10, 22 instead of 1, 10, 2, 22)
+        return a.localeCompare(b, undefined, {
+          numeric: true,
+          sensitivity: 'base'
+        });
       }
     });
 

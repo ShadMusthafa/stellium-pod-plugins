@@ -13,6 +13,7 @@
                     <Column width="15rem"><Text text="{i18n>postedBy}"/></Column>
                     <Column width="6rem"><Text text="{i18n>createdOn}"/></Column>
                     <Column width="10rem"><Text text="{i18n>type}"/></Column>
+                    <Column width="5rem"><Text text="Cancellation Status"/></Column>
                     <Column><Text text="{i18n>message}"/></Column>
                 </columns>
                 <items>
@@ -29,6 +30,11 @@
                                 formatter: '.formatter.formatSingleDate'
                             }" />
                             <Text text="{= ${cancellationItems>isActivityConfirmation} ? 'Activity Confirmation' : 'Quantity Confirmation' }"/>
+                            <ObjectStatus text="{cancellationItems>cancellationStatus}" 
+                                state="{
+                                    path: 'cancellationItems>cancellationStatus',
+                                    formatter: '.formatter.formatCancelStatus'
+                                }" />
                             <Text text="{cancellationItems>message}"/>
                         </cells>
                     </ColumnListItem>

@@ -68,7 +68,8 @@
                                 descending: false
                             }, {
                                 path: 'confirmationCounter', 
-                                descending: false
+                                descending: false,
+                                comparator: '.numberCustomComparator'
                             }]
                         }">
                 <headerToolbar>

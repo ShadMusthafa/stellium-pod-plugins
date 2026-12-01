@@ -14,7 +14,11 @@ sap.ui.define(['sap/dm/dme/podfoundation/component/production/ProductionUICompon
     },
 
     clearTarget: function() {
-      this.getRootControl().byId('idPage').removeAllContent();
+      let oPage = this.getRootControl().byId('idPage');
+      if(oPage && oPage instanceof sap.m.Page){
+        oPage.removeAllContent();
+        oPage.setShowHeader(false);
+      }
     }
   });
 

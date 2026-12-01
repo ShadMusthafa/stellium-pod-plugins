@@ -6,7 +6,7 @@
     xmlns="sap.m"
     width="100%" 
     height="100%">
-    <Page id="idPage">
+    <Page id="idPage" showHeader="false">
         <f:DynamicPage id="idManageCancellationPage">
             <f:header>
                 <f:DynamicPageHeader id="idManageCanc-header">
